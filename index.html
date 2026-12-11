@@ -1,7 +1,17 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAE KOT ADVENTURE</title><link rel="stylesheet" href="./style.css"></head><body>
-<div id="hud"><div class="brand">🌿 MAE KOT ADVENTURE <small>ด่าน 1 · ป่ามหัศจรรย์</small></div><div class="stats"><span>❤️ <b id="lives">3</b></span><span>🪙 <b id="coins">0</b></span><span>⭐ <b id="score">0</b></span></div></div>
-<div id="help">A / D หรือ ← / → เปลี่ยนเลน · SPACE กระโดด · SHIFT วิ่งเร็ว · ESC หยุด</div>
-<div id="overlay"><section><h1>MAE KOT ADVENTURE</h1><p>ผจญภัยโลกมาตราตัวสะกดแม่กด</p><button id="start">เริ่มผจญภัย</button><p class="sub">เกมต้นแบบ 3D บนเว็บ · ใช้คีย์บอร์ด</p></section></div>
-<div id="quiz" class="hidden"><section><h2>📦 กล่องคำศัพท์แม่กด</h2><p id="question"></p><div id="answers"></div></section></div>
-<div id="toast"></div><script type="module" src="./src/main.js"></script></body></html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAE KOT ADVENTURE · Voxel World</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="topbar"><div class="logo">MAE KOT <b>VOXEL WORLD</b><small>ผจญภัย สร้างโลก และเรียนรู้แม่กด</small></div><div id="stats"><span>❤️ <b id="hearts">10</b></span><span>🧱 <b id="blocks">0</b></span><span>⭐ <b id="score">0</b></span></div></div>
+<div id="crosshair">+</div>
+<div id="hint">WASD เดิน · เมาส์มอง · Space กระโดด · คลิกซ้ายขุด · คลิกขวาวาง · 1–6 เลือกบล็อก · Esc ปลดเมาส์</div>
+<div id="hotbar"></div>
+<div id="startScreen" class="screen"><section><div class="eyebrow">OPEN WORLD · SANDBOX</div><h1>MAE KOT<br><em>VOXEL WORLD</em></h1><p>สร้างบ้าน สำรวจป่า ขุดทรัพยากร และค้นพบโลกบล็อกของคุณ</p><button id="play">เข้าสู่โลก</button><div class="keys">WASD เคลื่อนที่　 SPACE กระโดด　 คลิกซ้ายขุด　 คลิกขวาวาง</div></section></div>
+<div id="quiz" class="screen hidden"><section><div class="eyebrow">WORD DISCOVERY</div><h2>พบกล่องความรู้แม่กด!</h2><p id="wordQuestion"></p><div id="answers"></div></section></div>
+<div id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
