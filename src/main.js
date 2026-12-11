@@ -1,43 +1,128 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x87dafa);scene.fog=new THREE.Fog(0x87dafa,35,115);
-const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,180);camera.position.set(0,5,10);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff8ff,0x47723a,2));const sun=new THREE.DirectionalLight(0xfff1c5,2.7);sun.position.set(-8,15,8);sun.castShadow=true;scene.add(sun);
-function sixty(){return 60}
-const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.86});
-const green=mat(0x248b43),leaf=mat(0x45b94e),wood=mat(0x80502d),stone=mat(0x8a9b86),gold=mat(0xffc52f);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x56b94d));ground.rotation.x=-Math.PI/2;ground.position.y=-.65;scene.add(ground);
-function tree(x,z,s=1){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.35*s,2.4*s,8),wood);trunk.position.y=1.0*s;g.add(trunk);for(let i=0;i<5;i++){let crown=new THREE.Mesh(new THREE.SphereGeometry((.9+Math.random()*.35)*s,9,7),i%2?green:leaf);crown.position.set((Math.random()-.5)*.9*s,(2.2+Math.random()*.8)*s,(Math.random()-.5)*.8*s);g.add(crown)}g.position.set(x,0,z);scene.add(g)}
-for(let z=-90;z<18;z+=7){tree(-5.8-Math.random()*2,z,.8+Math.random()*.7);tree(5.8+Math.random()*2,z,.8+Math.random()*.7)}
-// layered distant jungle ridges
-for(let i=0;i<8;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(9,17,7),mat(i%2?0x329b54:0x247b48));m.position.set((i-4)*13,5,-68-Math.random()*10);scene.add(m)}
-// river ribbon and waterfall in distance
-const river=new THREE.Mesh(new THREE.PlaneGeometry(8,100),new THREE.MeshStandardMaterial({color:0x27bde0,roughness:.25,metalness:.1}));river.rotation.x=-Math.PI/2;river.position.set(0,-.59,-52);scene.add(river);
-const avatar=new THREE.Group();scene.add(avatar);
-function part(geo,material,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;avatar.add(o);return o}
-part(new THREE.CapsuleGeometry(.36,.68,5,10),mat(0xc58b48),0,1.05,0);part(new THREE.SphereGeometry(.39,16,12),mat(0xf0bd8c),0,1.85,0);part(new THREE.SphereGeometry(.4,12,8),mat(0x75452b),0,2.08,-.04,1.05,.65,1);part(new THREE.BoxGeometry(.72,.16,.22),mat(0xd83d37),0,1.48,.12);part(new THREE.BoxGeometry(.38,.55,.25),mat(0x9a6336),0,1.0,-.42);
-for(let x of [-.19,.19]){part(new THREE.SphereGeometry(.045,8,8),mat(0x201a16),x,1.88,.34);part(new THREE.CylinderGeometry(.09,.12,.48,8),mat(0x74502d),x*.9,.38,0)}
-// path tiles, bridges, stepping stones, collectible coins and word chests
-const lanes=[-2.2,0,2.2];let obstacles=[],coins=[],chests=[];
-for(let z=-8;z>-105;z-=5){let lane=lanes[Math.floor(Math.random()*3)];let tile=new THREE.Mesh(new THREE.BoxGeometry(6.8,.35,5.2),mat(0x9a7143));tile.position.set(0,-.35,z);tile.receiveShadow=true;scene.add(tile);
- if(Math.random()<.47){let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),stone);rock.position.set(lane,.25,z);scene.add(rock);obstacles.push({mesh:rock,z,lane})}
- if(Math.random()<.65){let c=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,16),gold);c.position.set(lanes[Math.floor(Math.random()*3)],1.1,z-1.5);c.rotation.x=Math.PI/2;scene.add(c);coins.push({mesh:c,z:c.position.z,lane:c.position.x,got:false})}
- if(Math.random()<.15){let box=new THREE.Mesh(new THREE.BoxGeometry(.9,.85,.8),mat(0xe7a52d));box.position.set(lanes[Math.floor(Math.random()*3)],.35,z-2);scene.add(box);chests.push({mesh:box,z:box.position.z,lane:box.position.x,got:false})}
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8bd7f2);
+scene.fog=new THREE.Fog(0x8bd7f2,34,105);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,180);
+camera.position.set(0,5,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdff8ff,0x526b3c,2.1));
+const sun=new THREE.DirectionalLight(0xfff1cf,2.6);
+sun.position.set(-35,55,28);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;
+scene.add(sun);
+
+const materials={
+ grass:new THREE.MeshStandardMaterial({color:0x65ad45,roughness:1}),
+ dirt:new THREE.MeshStandardMaterial({color:0x8c603b,roughness:1}),
+ stone:new THREE.MeshStandardMaterial({color:0x858d89,roughness:.95}),
+ wood:new THREE.MeshStandardMaterial({color:0x80512e,roughness:1}),
+ leaves:new THREE.MeshStandardMaterial({color:0x347c39,roughness:1}),
+ sand:new THREE.MeshStandardMaterial({color:0xd8c17b,roughness:1}),
+ plank:new THREE.MeshStandardMaterial({color:0xb17a43,roughness:.9}),
+ ore:new THREE.MeshStandardMaterial({color:0xd8b73c,roughness:.45,metalness:.2})
+};
+const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',plank:'🟨',sand:'🟨'};
+const order=['grass','dirt','stone','wood','plank','sand'];
+const blocks=new Map(),meshes=[];
+const key=(x,y,z)=>x+','+y+','+z;
+function put(x,y,z,type){blocks.set(key(x,y,z),{x,y,z,type})}
+function heightAt(x,z){return Math.floor(2+Math.sin(x*.23)*1.5+Math.cos(z*.19)*1.7+Math.sin((x+z)*.12)*1.1)}
+for(let x=-22;x<=22;x++)for(let z=-22;z<=22;z++){
+ const h=heightAt(x,z);
+ for(let y=-3;y<=h;y++)put(x,y,z,y===h?'grass':y>h-3?'dirt':'stone');
+ if(h<=2)put(x,h+1,z,'sand');
 }
-// bridge rails
-for(let side of [-1,1]){let rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.65,28),wood);rail.position.set(side*3.15,.55,-37);scene.add(rail);let deck=new THREE.Mesh(new THREE.BoxGeometry(6.2,.22,28),wood);deck.position.set(0,-.1,-37);scene.add(deck)}
-let lane=1,playerZ=2,vy=0,jumping=false,score=0,coinCount=0,lives=3,running=false,paused=false,speed=12;
-const $=id=>document.getElementById(id);function updateHUD(){$('score').textContent=score;$('coins').textContent=coinCount;$('lives').textContent=lives}
-function say(t){$('toast').textContent=t;setTimeout(()=>{$('toast').textContent=''},1600)}
-function quiz(){paused=true;$('quiz').classList.remove('hidden');let q=words[Math.floor(Math.random()*words.length)];$('question').textContent='คำว่า “'+q.word+'” เป็นคำแม่กดหรือไม่?';$('answers').innerHTML='';[['เป็นแม่กด',q.correct],['ไม่ใช่แม่กด',!q.correct]].forEach(([label,val])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('quiz').classList.add('hidden');paused=false;if(val){score+=100;say('เก่งมาก! +100 คะแนน')}else{lives--;say('ลองใหม่นะ!');updateHUD();if(lives<=0)endGame()}updateHUD()};$('answers').append(b)})}
-const words=[{word:'รถ',correct:true},{word:'มด',correct:true},{word:'พืช',correct:true},{word:'บัตร',correct:true},{word:'อากาศ',correct:true},{word:'บ้าน',correct:false},{word:'นก',correct:false},{word:'ลม',correct:false},{word:'แมว',correct:false},{word:'มือ',correct:false}];
-function endGame(){running=false;$('overlay').classList.remove('hidden');$('overlay').querySelector('h1').textContent='จบการผจญภัย!';$('overlay').querySelector('p').textContent='คะแนน '+score+' · เหรียญ '+coinCount;$('start').textContent='เล่นอีกครั้ง'}
-function start(){score=0;coinCount=0;lives=3;lane=1;playerZ=2;vy=0;avatar.position.set(0,0,2);updateHUD();$('overlay').classList.add('hidden');running=true;paused=false}
-$('start').onclick=start;addEventListener('keydown',e=>{if(e.code==='Escape'){paused=!paused;say(paused?'หยุดเกม':'เล่นต่อ')}if(!running||paused)return;if(e.code==='ArrowLeft'||e.code==='KeyA')lane=Math.max(0,lane-1);if(e.code==='ArrowRight'||e.code==='KeyD')lane=Math.min(2,lane+1);if(e.code==='Space'&&!jumping){vy=8.5;jumping=true}if(e.code==='ShiftLeft')speed=18});addEventListener('keyup',e=>{if(e.code==='ShiftLeft')speed=12});
-let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(running&&!paused){avatar.position.x=THREE.MathUtils.damp(avatar.position.x,lanes[lane],12,dt);avatar.position.z=playerZ;if(jumping){avatar.position.y+=vy*dt;vy-=19*dt;if(avatar.position.y<=0){avatar.position.y=0;vy=0;jumping=false}}
-for(let o of obstacles){if(Math.abs(o.z-playerZ)<.8&&Math.abs(o.lane-avatar.position.x)<.8&&avatar.position.y<.65){o.z=999; o.mesh.visible=false;lives--;updateHUD();say('ชนสิ่งกีดขวาง!');if(lives<=0)endGame()}}
-for(let c of coins){if(!c.got&&Math.abs(c.z-playerZ)<1&&Math.abs(c.lane-avatar.position.x)<.8){c.got=true;c.mesh.visible=false;coinCount++;score+=10;updateHUD()}}
-for(let b of chests){if(!b.got&&Math.abs(b.z-playerZ)<1&&Math.abs(b.lane-avatar.position.x)<.8){b.got=true;b.mesh.visible=false;quiz()}}
-playerZ-=speed*dt;score+=Math.round(dt*2);if(playerZ<-105){endGame()}
-}camera.position.x=THREE.MathUtils.damp(camera.position.x,avatar.position.x*.35,3,dt);camera.position.y=5+avatar.position.y*.25;camera.position.z=avatar.position.z+10;camera.lookAt(avatar.position.x*.25,1,avatar.position.z-9);renderer.render(scene,camera)}requestAnimationFrame(animate);
+function tree(x,z){
+ const h=heightAt(x,z);
+ for(let y=1;y<=4;y++)put(x,h+y,z,'wood');
+ for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=6;dy++){
+  if(Math.abs(dx)+Math.abs(dz)+(dy===6?2:0)<5 && !(dx===0&&dz===0&&dy<5))put(x+dx,h+dy,z+dz,'leaves');
+ }
+}
+for(let x=-20;x<=20;x+=3)for(let z=-20;z<=20;z+=3)if(Math.random()>.48 && Math.hypot(x,z)>5)tree(x,z);
+for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){const h=heightAt(x,z);put(x,h+1,z,'plank');}
+function rebuild(){
+ for(const m of meshes){scene.remove(m);m.geometry.dispose()}meshes.length=0;
+ const grouped={};for(const b of blocks.values())(grouped[b.type]??=[]).push(b);
+ const geo=new THREE.BoxGeometry(1,1,1);
+ for(const [type,list] of Object.entries(grouped)){
+  const inst=new THREE.InstancedMesh(geo,materials[type],list.length);
+  inst.castShadow=type!=='leaves';inst.receiveShadow=true;
+  const dummy=new THREE.Object3D();
+  list.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
+  inst.instanceMatrix.needsUpdate=true;inst.userData.blockList=list;inst.userData.blockType=type;
+  scene.add(inst);meshes.push(inst);
+ }
+}
+rebuild();
+
+const water=new THREE.Mesh(new THREE.PlaneGeometry(18,22),new THREE.MeshStandardMaterial({color:0x35b9d2,roughness:.24,metalness:.08,transparent:true,opacity:.86}));
+water.rotation.x=-Math.PI/2;water.position.set(14,1.5,-12);scene.add(water);
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*2,.7,1.5),cloudMat);c.position.set(j*1.1,Math.random()*.35,Math.random()*.4);g.add(c)}g.position.set((Math.random()-.5)*85,17+Math.random()*8,-35-Math.random()*60);scene.add(g)}
+
+let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false;
+const raycaster=new THREE.Raycaster();raycaster.far=6;
+const center=new THREE.Vector2(0,0);
+const toastEl=document.getElementById('toast');
+let toastTimer;
+function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1700)}
+function updateHUD(){document.getElementById('blocks').textContent=Object.values(inventory).reduce((a,b)=>a+b,0);document.getElementById('score').textContent=score}
+function drawHotbar(){const bar=document.getElementById('hotbar');bar.innerHTML='';order.forEach((type,i)=>{const slot=document.createElement('div');slot.className='slot'+(i===selected?' active':'');slot.innerHTML=icons[type]+'<small>'+(i+1)+'</small>';bar.append(slot)})}
+drawHotbar();updateHUD();
+
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<order.length){selected=n;drawHotbar()}}});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(!locked && !document.getElementById('startScreen').classList.contains('hidden'))renderer.domElement.requestPointerLock()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)document.getElementById('startScreen').classList.add('hidden')});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+function look(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}
+function targetBlock(){raycaster.setFromCamera(center,camera);const hits=raycaster.intersectObjects(meshes,false);if(!hits.length)return null;const hit=hits[0];const list=hit.object.userData.blockList;const b=list[hit.instanceId];if(!b)return null;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);return {b,normal}}
+function mine(){const hit=targetBlock();if(!hit)return;const b=hit.b;blocks.delete(key(b.x,b.y,b.z));if(order.includes(b.type))inventory[b.type]++;if(b.type==='ore'){score+=25;openQuiz()}else{score+=1;toast('เก็บ '+b.type+' แล้ว')}rebuild();updateHUD();drawHotbar()}
+function place(){const hit=targetBlock();if(!hit)return;const type=order[selected];if(inventory[type]<=0){toast('บล็อกนี้หมดแล้ว');return}const x=hit.b.x+Math.round(hit.normal.x),y=hit.b.y+Math.round(hit.normal.y),z=hit.b.z+Math.round(hit.normal.z);if(Math.abs(x-camera.position.x)<.8&&Math.abs(z-camera.position.z)<.8&&Math.abs(y-camera.position.y)<1.8)return;if(blocks.has(key(x,y,z)))return;put(x,y,z,type);inventory[type]--;rebuild();updateHUD();drawHotbar()}
+addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mine();if(e.button===2)place()});
+
+const wordList=[['รถ',true],['มด',true],['พืช',true],['บัตร',true],['อากาศ',true],['บ้าน',false],['นก',false],['ลม',false],['แมว',false],['มือ',false]];
+function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(locked){
+  look();
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)move.add(forward);
+  if(keys.KeyS||keys.ArrowDown)move.sub(forward);
+  if(keys.KeyD||keys.ArrowRight)move.add(right);
+  if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+  if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);
+  const nx=camera.position.x+move.x,nz=camera.position.z+move.z;
+  const groundY=heightAt(Math.round(nx),Math.round(nz))+.5;
+  if(!blocks.has(key(Math.round(nx),Math.floor(camera.position.y-1.5),Math.round(nz))))camera.position.x=nx,camera.position.z=nz;
+  velocityY-=20*dt;
+  if(keys.Space&&onGround){velocityY=7.5;onGround=false}
+  camera.position.y+=velocityY*dt;
+  const floor=heightAt(Math.round(camera.position.x),Math.round(camera.position.z))+2.15;
+  if(camera.position.y<floor){camera.position.y=floor;velocityY=0;onGround=true}
+ }
+ renderer.render(scene,camera);
+}
+camera.position.set(0,heightAt(0,8)+3,8);animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.getElementById('play').onclick=()=>{document.getElementById('startScreen').classList.add('hidden');renderer.domElement.requestPointerLock()};
