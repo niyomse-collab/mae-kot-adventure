@@ -52,6 +52,14 @@ function tree(x,z){
 }
 for(let x=-20;x<=20;x+=3)for(let z=-20;z<=20;z+=3)if(Math.random()>.48 && Math.hypot(x,z)>5)tree(x,z);
 for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){const h=heightAt(x,z);put(x,h+1,z,'plank');}
+// Restore the player's saved voxel world before rendering it.
+try{
+ const saved=JSON.parse(localStorage.getItem('mae-kot-voxel-world')||'null');
+ if(saved && Array.isArray(saved.blocks)){
+  blocks.clear();
+  for(const b of saved.blocks)if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&materials[b.type])put(b.x,b.y,b.z,b.type);
+ }
+}catch(error){console.warn('World save could not be loaded:',error)}
 function rebuild(){
  for(const m of meshes){scene.remove(m);m.geometry.dispose()}meshes.length=0;
  const grouped={};for(const b of blocks.values())(grouped[b.type]??=[]).push(b);
@@ -72,7 +80,32 @@ water.rotation.x=-Math.PI/2;water.position.set(14,1.5,-12);scene.add(water);
 const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*2,.7,1.5),cloudMat);c.position.set(j*1.1,Math.random()*.35,Math.random()*.4);g.add(c)}g.position.set((Math.random()-.5)*85,17+Math.random()*8,-35-Math.random()*60);scene.add(g)}
 
-let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false;
+let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false,hasPickaxe=false;
+try{
+ const saved=JSON.parse(localStorage.getItem('mae-kot-voxel-world')||'null');
+ if(saved&&saved.inventory)inventory={...inventory,...saved.inventory};
+ if(saved){score=Number(saved.score)||0;hasPickaxe=!!saved.hasPickaxe}
+}catch(error){console.warn('Inventory save could not be loaded:',error)}
+function saveGame(){
+ try{localStorage.setItem('mae-kot-voxel-world',JSON.stringify({blocks:[...blocks.values()],inventory,score,hasPickaxe}))}
+ catch(error){toast('พื้นที่บันทึกเต็ม ไม่สามารถบันทึกโลกได้');console.warn(error)}
+}
+function openCraft(){document.getElementById('craft').classList.remove('hidden');document.exitPointerLock();refreshCraft()}
+function closeCraft(){document.getElementById('craft').classList.add('hidden');renderer.domElement.requestPointerLock()}
+function refreshCraft(){
+ const status=document.getElementById('toolStatus');
+ if(status)status.textContent=hasPickaxe?'มีพลั่วหินแล้ว':'ยังไม่มีพลั่วหิน';
+ const wood=document.getElementById('woodCount'),stone=document.getElementById('stoneCount'),plank=document.getElementById('plankCount');
+ if(wood)wood.textContent=inventory.wood||0;if(stone)stone.textContent=inventory.stone||0;if(plank)plank.textContent=inventory.plank||0;
+ const pick=document.getElementById('craftPickaxe');if(pick)pick.disabled=hasPickaxe||(inventory.plank||0)<3||(inventory.stone||0)<2;
+ const boards=document.getElementById('craftPlanks');if(boards)boards.disabled=(inventory.wood||0)<1;
+}
+function craft(item){
+ if(item==='planks'&&(inventory.wood||0)>=1){inventory.wood--;inventory.plank=(inventory.plank||0)+4;toast('คราฟต์แผ่นไม้ +4')}
+ else if(item==='pickaxe'&&!hasPickaxe&&(inventory.plank||0)>=3&&(inventory.stone||0)>=2){inventory.plank-=3;inventory.stone-=2;hasPickaxe=true;toast('สร้างพลั่วหินสำเร็จ!')}
+ else toast('ทรัพยากรไม่เพียงพอ');
+ saveGame();updateHUD();refreshCraft();drawHotbar();
+}
 const raycaster=new THREE.Raycaster();raycaster.far=6;
 const center=new THREE.Vector2(0,0);
 const toastEl=document.getElementById('toast');
@@ -83,7 +116,7 @@ function drawHotbar(){const bar=document.getElementById('hotbar');bar.innerHTML=
 drawHotbar();updateHUD();
 
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<order.length){selected=n;drawHotbar()}}});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyC'&&document.getElementById('quiz').classList.contains('hidden')){if(document.getElementById('craft').classList.contains('hidden'))openCraft();else closeCraft();return}if(e.code==='Escape'&&!document.getElementById('craft').classList.contains('hidden')){closeCraft();return}if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<order.length){selected=n;drawHotbar()}}});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!locked && document.getElementById('quiz').classList.contains('hidden'))renderer.domElement.requestPointerLock()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)document.getElementById('startScreen').classList.add('hidden')});
@@ -92,12 +125,12 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 function look(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}
 function targetBlock(){raycaster.setFromCamera(center,camera);const hits=raycaster.intersectObjects(meshes,false);if(!hits.length)return null;const hit=hits[0];const list=hit.object.userData.blockList;const b=list[hit.instanceId];if(!b)return null;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);return {b,normal}}
-function mine(){const hit=targetBlock();if(!hit)return;const b=hit.b;blocks.delete(key(b.x,b.y,b.z));if(order.includes(b.type))inventory[b.type]++;if(b.type==='ore'){score+=25;openQuiz()}else{score+=1;toast('เก็บ '+b.type+' แล้ว')}rebuild();updateHUD();drawHotbar()}
-function place(){const hit=targetBlock();if(!hit)return;const type=order[selected];if(inventory[type]<=0){toast('บล็อกนี้หมดแล้ว');return}const x=hit.b.x+Math.round(hit.normal.x),y=hit.b.y+Math.round(hit.normal.y),z=hit.b.z+Math.round(hit.normal.z);if(Math.abs(x-camera.position.x)<.8&&Math.abs(z-camera.position.z)<.8&&Math.abs(y-camera.position.y)<1.8)return;if(blocks.has(key(x,y,z)))return;put(x,y,z,type);inventory[type]--;rebuild();updateHUD();drawHotbar()}
+function mine(){const hit=targetBlock();if(!hit)return;const b=hit.b;if((b.type==='stone'||b.type==='ore')&&!hasPickaxe){toast('ต้องสร้างพลั่วหินก่อนขุดหินและแร่');return}blocks.delete(key(b.x,b.y,b.z));if(order.includes(b.type))inventory[b.type]=(inventory[b.type]||0)+1;if(b.type==='ore'){score+=25;openQuiz()}else{score+=1;toast('เก็บ '+b.type+' แล้ว')}rebuild();saveGame();updateHUD();drawHotbar();refreshCraft()}
+function place(){const hit=targetBlock();if(!hit)return;const type=order[selected];if(inventory[type]<=0){toast('บล็อกนี้หมดแล้ว');return}const x=hit.b.x+Math.round(hit.normal.x),y=hit.b.y+Math.round(hit.normal.y),z=hit.b.z+Math.round(hit.normal.z);if(Math.abs(x-camera.position.x)<.8&&Math.abs(z-camera.position.z)<.8&&Math.abs(y-camera.position.y)<1.8)return;if(blocks.has(key(x,y,z)))return;put(x,y,z,type);inventory[type]--;rebuild();saveGame();updateHUD();drawHotbar();refreshCraft()}
 addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mine();if(e.button===2)place()});
 
 const wordList=[['รถ',true],['มด',true],['พืช',true],['บัตร',true],['อากาศ',true],['บ้าน',false],['นก',false],['ลม',false],['แมว',false],['มือ',false]];
-function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
+function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();saveGame();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
 
 const clock=new THREE.Clock();
 function animate(){
@@ -126,3 +159,8 @@ function animate(){
 camera.position.set(0,heightAt(0,8)+3,8);animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.getElementById('play').onclick=()=>{document.getElementById('startScreen').classList.add('hidden');renderer.domElement.requestPointerLock()};
+document.getElementById('craftOpen').onclick=openCraft;
+document.getElementById('craftClose').onclick=closeCraft;
+document.getElementById('craftPlanks').onclick=()=>craft('planks');
+document.getElementById('craftPickaxe').onclick=()=>craft('pickaxe');
+window.addEventListener('beforeunload',saveGame);
