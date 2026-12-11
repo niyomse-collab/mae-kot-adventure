@@ -30,10 +30,11 @@ const materials={
  leaves:new THREE.MeshStandardMaterial({color:0x347c39,roughness:1}),
  sand:new THREE.MeshStandardMaterial({color:0xd8c17b,roughness:1}),
  plank:new THREE.MeshStandardMaterial({color:0xb17a43,roughness:.9}),
- ore:new THREE.MeshStandardMaterial({color:0xd8b73c,roughness:.45,metalness:.2})
+ ore:new THREE.MeshStandardMaterial({color:0xd8b73c,roughness:.45,metalness:.2}),
+ glass:new THREE.MeshPhysicalMaterial({color:0x9de8ef,roughness:.08,metalness:0,transparent:true,opacity:.38,transmission:.35})
 };
-const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',plank:'🟨',sand:'🟨'};
-const order=['grass','dirt','stone','wood','plank','sand'];
+const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',plank:'🟨',sand:'🟨',glass:'🔷'};
+const order=['grass','dirt','stone','wood','plank','sand','glass'];
 const blocks=new Map(),meshes=[];
 const key=(x,y,z)=>x+','+y+','+z;
 function put(x,y,z,type){blocks.set(key(x,y,z),{x,y,z,type})}
@@ -82,7 +83,7 @@ water.rotation.x=-Math.PI/2;water.position.set(14,1.5,-12);scene.add(water);
 const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*2,.7,1.5),cloudMat);c.position.set(j*1.1,Math.random()*.35,Math.random()*.4);g.add(c)}g.position.set((Math.random()-.5)*85,17+Math.random()*8,-35-Math.random()*60);scene.add(g)}
 
-let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false,hasPickaxe=false,health=10;
+let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0,glass:0},velocityY=0,onGround=false,hasPickaxe=false,health=10;
 try{
  const saved=loadedSave;
  if(saved&&saved.inventory)inventory={...inventory,...saved.inventory};
@@ -97,14 +98,37 @@ function closeCraft(){document.getElementById('craft').classList.add('hidden');r
 function refreshCraft(){
  const status=document.getElementById('toolStatus');
  if(status)status.textContent=hasPickaxe?'มีพลั่วหินแล้ว':'ยังไม่มีพลั่วหิน';
- const wood=document.getElementById('woodCount'),stone=document.getElementById('stoneCount'),plank=document.getElementById('plankCount');
- if(wood)wood.textContent=inventory.wood||0;if(stone)stone.textContent=inventory.stone||0;if(plank)plank.textContent=inventory.plank||0;
+ const wood=document.getElementById('woodCount'),stone=document.getElementById('stoneCount'),plank=document.getElementById('plankCount'),sand=document.getElementById('sandCount'),glass=document.getElementById('glassCount');
+ if(wood)wood.textContent=inventory.wood||0;if(stone)stone.textContent=inventory.stone||0;if(plank)plank.textContent=inventory.plank||0;if(sand)sand.textContent=inventory.sand||0;if(glass)glass.textContent=inventory.glass||0;
  const pick=document.getElementById('craftPickaxe');if(pick)pick.disabled=hasPickaxe||(inventory.plank||0)<3||(inventory.stone||0)<2;
  const boards=document.getElementById('craftPlanks');if(boards)boards.disabled=(inventory.wood||0)<1;
+ const glass=document.getElementById('craftGlass');if(glass)glass.disabled=(inventory.sand||0)<2;
+ const house=document.getElementById('buildHouse');if(house)house.disabled=(inventory.plank||0)<31||(inventory.glass||0)<2;
+}
+function buildStarterHouse(){
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw),cx=Math.round(camera.position.x+fx*6),cz=Math.round(camera.position.z+fz*6);
+ const ground=[];for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)ground.push(heightAt(cx+x,cz+z));
+ const base=Math.max(...ground);if(Math.max(...ground)-Math.min(...ground)>1){toast('พื้นที่ไม่เรียบพอ กรุณาเลือกพื้นที่ราบ');return}
+ const plan=[];const add=(x,y,z,type='plank')=>plan.push({x:cx+x,y:base+y,z:cz+z,type});
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)add(x,1,z);
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
+  if(Math.abs(x)!==1&&Math.abs(z)!==1)continue;
+  if(x===0&&z===1)continue;
+  add(x,2,z);
+  if((x===-1&&z===0)||(x===1&&z===0)){add(x,3,z,'glass');continue}
+  add(x,3,z);
+ }
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)add(x,4,z);
+ if((inventory.plank||0)<31||(inventory.glass||0)<2){toast('บ้านหลังเล็กใช้แผ่นไม้ 31 และกระจก 2');return}
+ if(plan.some(b=>blocks.has(key(b.x,b.y,b.z)))){toast('พื้นที่สร้างบ้านมีสิ่งกีดขวาง กรุณาเลือกพื้นที่โล่ง');return}
+ inventory.plank-=31;inventory.glass-=2;for(const b of plan)put(b.x,b.y,b.z,b.type);
+ rebuild();saveGame();updateHUD();drawHotbar();refreshCraft();toast('สร้างบ้านไม้พร้อมหน้าต่างสำเร็จ!');
 }
 function craft(item){
  if(item==='planks'&&(inventory.wood||0)>=1){inventory.wood--;inventory.plank=(inventory.plank||0)+4;toast('คราฟต์แผ่นไม้ +4')}
  else if(item==='pickaxe'&&!hasPickaxe&&(inventory.plank||0)>=3&&(inventory.stone||0)>=2){inventory.plank-=3;inventory.stone-=2;hasPickaxe=true;toast('สร้างพลั่วหินสำเร็จ!')}
+ else if(item==='glass'&&(inventory.sand||0)>=2){inventory.sand-=2;inventory.glass=(inventory.glass||0)+2;toast('หลอมทรายเป็นกระจก +2')}
+ else if(item==='house'){buildStarterHouse();return}
  else toast('ทรัพยากรไม่เพียงพอ');
  saveGame();updateHUD();refreshCraft();drawHotbar();
 }
@@ -243,4 +267,6 @@ document.getElementById('craftOpen').onclick=openCraft;
 document.getElementById('craftClose').onclick=closeCraft;
 document.getElementById('craftPlanks').onclick=()=>craft('planks');
 document.getElementById('craftPickaxe').onclick=()=>craft('pickaxe');
+document.getElementById('craftGlass').onclick=()=>craft('glass');
+document.getElementById('buildHouse').onclick=()=>craft('house');
 window.addEventListener('beforeunload',saveGame);
