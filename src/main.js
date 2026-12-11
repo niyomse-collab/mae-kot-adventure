@@ -102,8 +102,8 @@ function refreshCraft(){
  if(wood)wood.textContent=inventory.wood||0;if(stone)stone.textContent=inventory.stone||0;if(plank)plank.textContent=inventory.plank||0;if(sand)sand.textContent=inventory.sand||0;if(glass)glass.textContent=inventory.glass||0;
  const pick=document.getElementById('craftPickaxe');if(pick)pick.disabled=hasPickaxe||(inventory.plank||0)<3||(inventory.stone||0)<2;
  const boards=document.getElementById('craftPlanks');if(boards)boards.disabled=(inventory.wood||0)<1;
- const glass=document.getElementById('craftGlass');if(glass)glass.disabled=(inventory.sand||0)<2;
- const house=document.getElementById('buildHouse');if(house)house.disabled=(inventory.plank||0)<31||(inventory.glass||0)<2;
+ const glassButton=document.getElementById('craftGlass');if(glassButton)glassButton.disabled=(inventory.sand||0)<2;
+ const house=document.getElementById('buildHouse');if(house)house.disabled=(inventory.plank||0)<30||(inventory.glass||0)<2;
 }
 function buildStarterHouse(){
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),cx=Math.round(camera.position.x+fx*6),cz=Math.round(camera.position.z+fz*6);
@@ -119,7 +119,7 @@ function buildStarterHouse(){
   add(x,3,z);
  }
  for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)add(x,4,z);
- if((inventory.plank||0)<31||(inventory.glass||0)<2){toast('บ้านหลังเล็กใช้แผ่นไม้ 31 และกระจก 2');return}
+ if((inventory.plank||0)<31||(inventory.glass||0)<2){toast('บ้านหลังเล็กใช้แผ่นไม้ 30 และกระจก 2');return}
  if(plan.some(b=>blocks.has(key(b.x,b.y,b.z)))){toast('พื้นที่สร้างบ้านมีสิ่งกีดขวาง กรุณาเลือกพื้นที่โล่ง');return}
  inventory.plank-=31;inventory.glass-=2;for(const b of plan)put(b.x,b.y,b.z,b.type);
  rebuild();saveGame();updateHUD();drawHotbar();refreshCraft();toast('สร้างบ้านไม้พร้อมหน้าต่างสำเร็จ!');
