@@ -15,7 +15,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xdff8ff,0x526b3c,2.1));
+const hemisphere=new THREE.HemisphereLight(0xdff8ff,0x526b3c,2.1);scene.add(hemisphere);
 const sun=new THREE.DirectionalLight(0xfff1cf,2.6);
 sun.position.set(-35,55,28);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -135,8 +135,16 @@ const wordList=[['รถ',true],['มด',true],['พืช',true],['บัต�
 function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();saveGame();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
 
 const clock=new THREE.Clock();
+let worldTime=0;
+const daySky=new THREE.Color(0x8bd7f2),nightSky=new THREE.Color(0x101d36),skyNow=new THREE.Color();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ worldTime=(worldTime+dt)%240;
+ const daylight=Math.max(0,Math.sin((worldTime/240)*Math.PI*2));
+ const dayBlend=THREE.MathUtils.smoothstep(daylight,0.02,0.62);
+ skyNow.copy(nightSky).lerp(daySky,dayBlend);scene.background.copy(skyNow);scene.fog.color.copy(skyNow);
+ sun.intensity=.18+2.42*dayBlend;hemisphere.intensity=.38+1.72*dayBlend;
+ sun.position.set(Math.cos(worldTime/240*Math.PI*2)*42,8+daylight*48,Math.sin(worldTime/240*Math.PI*2)*34);
  if(locked){
   look();
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
