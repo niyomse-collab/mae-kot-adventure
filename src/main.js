@@ -40,7 +40,7 @@ function put(x,y,z,type){blocks.set(key(x,y,z),{x,y,z,type})}
 function heightAt(x,z){return Math.floor(2+Math.sin(x*.23)*1.5+Math.cos(z*.19)*1.7+Math.sin((x+z)*.12)*1.1)}
 for(let x=-22;x<=22;x++)for(let z=-22;z<=22;z++){
  const h=heightAt(x,z);
- for(let y=-3;y<=h;y++)put(x,y,z,y===h?'grass':y>h-3?'dirt':'stone');
+ for(let y=-3;y<=h;y++){const type=y===h?'grass':y>h-3?'dirt':(Math.random()<.012?'ore':'stone');put(x,y,z,type)}
  if(h<=2)put(x,h+1,z,'sand');
 }
 function tree(x,z){
@@ -85,7 +85,7 @@ drawHotbar();updateHUD();
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<order.length){selected=n;drawHotbar()}}});
 addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('click',()=>{if(!locked && !document.getElementById('startScreen').classList.contains('hidden'))renderer.domElement.requestPointerLock()});
+renderer.domElement.addEventListener('click',()=>{if(!locked && document.getElementById('quiz').classList.contains('hidden'))renderer.domElement.requestPointerLock()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)document.getElementById('startScreen').classList.add('hidden')});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -97,7 +97,7 @@ function place(){const hit=targetBlock();if(!hit)return;const type=order[selecte
 addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mine();if(e.button===2)place()});
 
 const wordList=[['รถ',true],['มด',true],['พืช',true],['บัตร',true],['อากาศ',true],['บ้าน',false],['นก',false],['ลม',false],['แมว',false],['มือ',false]];
-function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
+function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
 
 const clock=new THREE.Clock();
 function animate(){
@@ -114,7 +114,7 @@ function animate(){
   if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);
   const nx=camera.position.x+move.x,nz=camera.position.z+move.z;
   const groundY=heightAt(Math.round(nx),Math.round(nz))+.5;
-  if(!blocks.has(key(Math.round(nx),Math.floor(camera.position.y-1.5),Math.round(nz))))camera.position.x=nx,camera.position.z=nz;
+  camera.position.x=nx;camera.position.z=nz;
   velocityY-=20*dt;
   if(keys.Space&&onGround){velocityY=7.5;onGround=false}
   camera.position.y+=velocityY*dt;
