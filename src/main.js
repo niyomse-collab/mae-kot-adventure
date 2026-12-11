@@ -39,5 +39,5 @@ for(let o of obstacles){if(Math.abs(o.z-playerZ)<.8&&Math.abs(o.lane-avatar.posi
 for(let c of coins){if(!c.got&&Math.abs(c.z-playerZ)<1&&Math.abs(c.lane-avatar.position.x)<.8){c.got=true;c.mesh.visible=false;coinCount++;score+=10;updateHUD()}}
 for(let b of chests){if(!b.got&&Math.abs(b.z-playerZ)<1&&Math.abs(b.lane-avatar.position.x)<.8){b.got=true;b.mesh.visible=false;quiz()}}
 playerZ-=speed*dt;score+=Math.round(dt*2);if(playerZ<-105){endGame()}
-}camera.position.x=THREE.MathUtils.damp(camera.position.x,avatar.position.x*.35,3,dt);camera.position.y=5+avatar.position.y*.25;camera.lookAt(avatar.position.x*.25,1,-9);renderer.render(scene,camera)}requestAnimationFrame(animate);
+}camera.position.x=THREE.MathUtils.damp(camera.position.x,avatar.position.x*.35,3,dt);camera.position.y=5+avatar.position.y*.25;camera.position.z=avatar.position.z+10;camera.lookAt(avatar.position.x*.25,1,avatar.position.z-9);renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
