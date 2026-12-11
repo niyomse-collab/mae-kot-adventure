@@ -135,7 +135,23 @@ const wordList=[['รถ',true],['มด',true],['พืช',true],['บัต�
 function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();saveGame();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
 
 const clock=new THREE.Clock();
-let worldTime=0;
+// Start in bright daytime; one complete day/night cycle lasts four minutes.
+let worldTime=60;
+// Basic voxel body collision: terrain support blocks are excluded, while trees,
+// sand mounds, and player-placed blocks stop horizontal movement.
+function blockedAt(px,pz){
+ const radius=.30,feet=camera.position.y-1.7,head=camera.position.y-.15;
+ const minX=Math.floor(px-radius+.5),maxX=Math.floor(px+radius+.5);
+ const minZ=Math.floor(pz-radius+.5),maxZ=Math.floor(pz+radius+.5);
+ const minY=Math.floor(feet+.5),maxY=Math.floor(head+.5);
+ for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++)for(let y=minY;y<=maxY;y++){
+  const b=blocks.get(key(x,y,z));
+  if(!b||b.y<=heightAt(b.x,b.z))continue;
+  const overlapsY=feet< b.y+.5 && head> b.y-.5;
+  if(overlapsY)return true;
+ }
+ return false;
+}
 const daySky=new THREE.Color(0x8bd7f2),nightSky=new THREE.Color(0x101d36),skyNow=new THREE.Color();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
@@ -156,8 +172,9 @@ function animate(){
   if(keys.KeyA||keys.ArrowLeft)move.sub(right);
   if(move.lengthSq())move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);
   const nx=camera.position.x+move.x,nz=camera.position.z+move.z;
-  const groundY=heightAt(Math.round(nx),Math.round(nz))+.5;
-  camera.position.x=nx;camera.position.z=nz;
+  // Resolve each axis separately so the player can slide along tree trunks.
+  if(!blockedAt(nx,camera.position.z))camera.position.x=nx;
+  if(!blockedAt(camera.position.x,nz))camera.position.z=nz;
   velocityY-=20*dt;
   if(keys.Space&&onGround){velocityY=7.5;onGround=false}
   camera.position.y+=velocityY*dt;
