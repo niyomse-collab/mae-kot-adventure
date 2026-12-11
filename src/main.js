@@ -82,14 +82,14 @@ water.rotation.x=-Math.PI/2;water.position.set(14,1.5,-12);scene.add(water);
 const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*2,.7,1.5),cloudMat);c.position.set(j*1.1,Math.random()*.35,Math.random()*.4);g.add(c)}g.position.set((Math.random()-.5)*85,17+Math.random()*8,-35-Math.random()*60);scene.add(g)}
 
-let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false,hasPickaxe=false;
+let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false,hasPickaxe=false,health=10;
 try{
  const saved=loadedSave;
  if(saved&&saved.inventory)inventory={...inventory,...saved.inventory};
- if(saved){score=Number(saved.score)||0;hasPickaxe=!!saved.hasPickaxe}
+ if(saved){score=Number(saved.score)||0;hasPickaxe=!!saved.hasPickaxe;health=THREE.MathUtils.clamp(Number(saved.health??10),0,10)}
 }catch(error){console.warn('Inventory save could not be loaded:',error)}
 function saveGame(){
- try{localStorage.setItem('mae-kot-voxel-world',JSON.stringify({blocks:[...blocks.values()],inventory,score,hasPickaxe,player:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch}}))}
+ try{localStorage.setItem('mae-kot-voxel-world',JSON.stringify({blocks:[...blocks.values()],inventory,score,hasPickaxe,health,player:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch}}))}
  catch(error){toast('พื้นที่บันทึกเต็ม ไม่สามารถบันทึกโลกได้');console.warn(error)}
 }
 function openCraft(){document.getElementById('craft').classList.remove('hidden');document.exitPointerLock();refreshCraft()}
@@ -113,7 +113,7 @@ const center=new THREE.Vector2(0,0);
 const toastEl=document.getElementById('toast');
 let toastTimer;
 function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1700)}
-function updateHUD(){document.getElementById('blocks').textContent=Object.values(inventory).reduce((a,b)=>a+b,0);document.getElementById('score').textContent=score}
+function updateHUD(){document.getElementById('blocks').textContent=Object.values(inventory).reduce((a,b)=>a+b,0);document.getElementById('score').textContent=score;document.getElementById('hearts').textContent=health}
 function drawHotbar(){const bar=document.getElementById('hotbar');bar.innerHTML='';order.forEach((type,i)=>{const slot=document.createElement('div');slot.className='slot'+(i===selected?' active':'');slot.innerHTML=icons[type]+'<small>'+(i+1)+'</small>';bar.append(slot)})}
 drawHotbar();updateHUD();
 
@@ -133,6 +133,53 @@ addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mine();if(e.b
 
 const wordList=[['รถ',true],['มด',true],['พืช',true],['บัตร',true],['อากาศ',true],['บ้าน',false],['นก',false],['ลม',false],['แมว',false],['มือ',false]];
 function openQuiz(){document.exitPointerLock();const q=wordList[Math.floor(Math.random()*wordList.length)];document.getElementById('wordQuestion').textContent='คำว่า “'+q[0]+'” เป็นคำในมาตราแม่กดหรือไม่?';const a=document.getElementById('answers');a.innerHTML='';[['ใช่ เป็นแม่กด',q[1]],['ไม่ใช่แม่กด',!q[1]]].forEach(([label,ok])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{document.getElementById('quiz').classList.add('hidden');if(ok){score+=100;toast('ถูกต้อง! +100 คะแนน')}else toast('ลองสังเกตเสียงตัวสะกดอีกครั้ง');updateHUD();saveGame();renderer.domElement.requestPointerLock()};a.append(b)});document.getElementById('quiz').classList.remove('hidden')}
+
+
+ // Friendly voxel wildlife: small deer-like forest animals that wander near clear ground.
+ const wildlife=[];
+ const animalMaterials={
+  fur:new THREE.MeshStandardMaterial({color:0xb87942,roughness:1}),
+  cream:new THREE.MeshStandardMaterial({color:0xf0dfbd,roughness:1}),
+  dark:new THREE.MeshStandardMaterial({color:0x3d3026,roughness:1}),
+  eye:new THREE.MeshStandardMaterial({color:0x171717})
+ };
+ function makeAnimal(x,z){
+  const animal=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,1.25),animalMaterials.fur);body.position.y=.95;animal.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.34,.65,.38),animalMaterials.fur);neck.position.set(0,1.35,-.43);animal.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.52,.48,.58),animalMaterials.cream);head.position.set(0,1.68,-.62);animal.add(head);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.18),animalMaterials.dark);nose.position.set(0,1.55,-.94);animal.add(nose);
+  for(const side of [-1,1]){
+   const eye=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.05),animalMaterials.eye);eye.position.set(side*.2,1.76,-.89);animal.add(eye);
+   const ear=new THREE.Mesh(new THREE.BoxGeometry(.13,.34,.13),animalMaterials.fur);ear.position.set(side*.28,1.98,-.55);ear.rotation.z=side*.22;animal.add(ear);
+  }
+  const legs=[];
+  for(const sx of [-.27,.27])for(const sz of [-.42,.42]){
+   const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.62,.18),animalMaterials.fur);leg.position.set(sx,.48,sz);animal.add(leg);legs.push(leg);
+  }
+  animal.position.set(x,heightAt(Math.round(x),Math.round(z))+.5,z);
+  scene.add(animal);
+  wildlife.push({group:animal,legs,target:new THREE.Vector3(x,0,z),step:Math.random()*6,speed:.45+Math.random()*.35,wait:Math.random()*3});
+ }
+ for(const p of [[-11,-8],[9,-13],[15,7],[-15,12],[4,17]])makeAnimal(p[0],p[1]);
+ function updateWildlife(dt){
+  for(const a of wildlife){
+   a.wait-=dt;
+   const dx=a.target.x-a.group.position.x,dz=a.target.z-a.group.position.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist<.5||a.wait<=0){
+    a.target.set(THREE.MathUtils.clamp(a.group.position.x+(Math.random()-.5)*9,-20,20),0,THREE.MathUtils.clamp(a.group.position.z+(Math.random()-.5)*9,-20,20));
+    a.wait=2+Math.random()*4;
+   }
+   if(dist>.35){
+    a.group.position.x+=dx/dist*a.speed*dt;a.group.position.z+=dz/dist*a.speed*dt;
+    a.group.rotation.y=Math.atan2(dx,dz);
+    a.step+=dt*8;
+    a.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(a.step+(i%2)*Math.PI)*.38});
+   }else a.legs.forEach(leg=>leg.rotation.x*=.8);
+   a.group.position.y=heightAt(Math.round(a.group.position.x),Math.round(a.group.position.z))+.5;
+  }
+ }
 
 const clock=new THREE.Clock();
 // Start in bright daytime; one complete day/night cycle lasts four minutes.
@@ -179,8 +226,9 @@ function animate(){
   if(keys.Space&&onGround){velocityY=7.5;onGround=false}
   camera.position.y+=velocityY*dt;
   const floor=heightAt(Math.round(camera.position.x),Math.round(camera.position.z))+2.15;
-  if(camera.position.y<floor){camera.position.y=floor;velocityY=0;onGround=true}
+  if(camera.position.y<floor){if(!onGround&&velocityY< -16){health=Math.max(0,health-Math.max(1,Math.floor((-velocityY-14)/5)));updateHUD();saveGame();toast(health===0?'พลังชีวิตหมดแล้ว! ระวังการตกจากที่สูง':'ได้รับความเสียหายจากการตก!')}camera.position.y=floor;velocityY=0;onGround=true}
  }
+ updateWildlife(dt);
  renderer.render(scene,camera);
 }
 if(loadedSave?.player&&Number.isFinite(loadedSave.player.x)&&Number.isFinite(loadedSave.player.y)&&Number.isFinite(loadedSave.player.z)){
