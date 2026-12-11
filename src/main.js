@@ -53,8 +53,10 @@ function tree(x,z){
 for(let x=-20;x<=20;x+=3)for(let z=-20;z<=20;z+=3)if(Math.random()>.48 && Math.hypot(x,z)>5)tree(x,z);
 for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){const h=heightAt(x,z);put(x,h+1,z,'plank');}
 // Restore the player's saved voxel world before rendering it.
+let loadedSave=null;
 try{
- const saved=JSON.parse(localStorage.getItem('mae-kot-voxel-world')||'null');
+ loadedSave=JSON.parse(localStorage.getItem('mae-kot-voxel-world')||'null');
+ const saved=loadedSave;
  if(saved && Array.isArray(saved.blocks)){
   blocks.clear();
   for(const b of saved.blocks)if(b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)&&materials[b.type])put(b.x,b.y,b.z,b.type);
@@ -82,12 +84,12 @@ for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new
 
 let yaw=0,pitch=0,locked=false,selected=0,score=0,inventory={grass:0,dirt:0,stone:0,wood:0,plank:12,sand:0},velocityY=0,onGround=false,hasPickaxe=false;
 try{
- const saved=JSON.parse(localStorage.getItem('mae-kot-voxel-world')||'null');
+ const saved=loadedSave;
  if(saved&&saved.inventory)inventory={...inventory,...saved.inventory};
  if(saved){score=Number(saved.score)||0;hasPickaxe=!!saved.hasPickaxe}
 }catch(error){console.warn('Inventory save could not be loaded:',error)}
 function saveGame(){
- try{localStorage.setItem('mae-kot-voxel-world',JSON.stringify({blocks:[...blocks.values()],inventory,score,hasPickaxe}))}
+ try{localStorage.setItem('mae-kot-voxel-world',JSON.stringify({blocks:[...blocks.values()],inventory,score,hasPickaxe,player:{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch}}))}
  catch(error){toast('พื้นที่บันทึกเต็ม ไม่สามารถบันทึกโลกได้');console.warn(error)}
 }
 function openCraft(){document.getElementById('craft').classList.remove('hidden');document.exitPointerLock();refreshCraft()}
@@ -156,7 +158,12 @@ function animate(){
  }
  renderer.render(scene,camera);
 }
-camera.position.set(0,heightAt(0,8)+3,8);animate();
+if(loadedSave?.player&&Number.isFinite(loadedSave.player.x)&&Number.isFinite(loadedSave.player.y)&&Number.isFinite(loadedSave.player.z)){
+ camera.position.set(loadedSave.player.x,loadedSave.player.y,loadedSave.player.z);yaw=Number(loadedSave.player.yaw)||0;pitch=Number(loadedSave.player.pitch)||0;
+}else camera.position.set(0,heightAt(0,8)+3,8);
+saveGame();
+setInterval(saveGame,10000);
+animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.getElementById('play').onclick=()=>{document.getElementById('startScreen').classList.add('hidden');renderer.domElement.requestPointerLock()};
 document.getElementById('craftOpen').onclick=openCraft;
