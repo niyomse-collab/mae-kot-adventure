@@ -119,9 +119,9 @@ function buildStarterHouse(){
   add(x,3,z);
  }
  for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)add(x,4,z);
- if((inventory.plank||0)<31||(inventory.glass||0)<2){toast('บ้านหลังเล็กใช้แผ่นไม้ 30 และกระจก 2');return}
+ if((inventory.plank||0)<30||(inventory.glass||0)<2){toast('บ้านหลังเล็กใช้แผ่นไม้ 30 และกระจก 2');return}
  if(plan.some(b=>blocks.has(key(b.x,b.y,b.z)))){toast('พื้นที่สร้างบ้านมีสิ่งกีดขวาง กรุณาเลือกพื้นที่โล่ง');return}
- inventory.plank-=31;inventory.glass-=2;for(const b of plan)put(b.x,b.y,b.z,b.type);
+ inventory.plank-=30;inventory.glass-=2;for(const b of plan)put(b.x,b.y,b.z,b.type);
  rebuild();saveGame();updateHUD();drawHotbar();refreshCraft();toast('สร้างบ้านไม้พร้อมหน้าต่างสำเร็จ!');
 }
 function craft(item){
