@@ -1,23 +1,29 @@
-# MAE KOT ADVENTURE
-เกมต้นแบบ 3D เพื่อการเรียนรู้มาตราตัวสะกดแม่กด เปิดเล่นผ่าน Google Chrome บน Windows
+# MAE KOT ADVENTURE · Voxel World
+เกมแนว 3D voxel sandbox สำหรับเล่นผ่าน Google Chrome บน Windows
 
-## เปิดเล่นในเครื่อง
-ต้องมี Node.js 18+ และอินเทอร์เน็ตสำหรับโหลด Three.js จาก CDN
+## Prototype controls
+- WASD / Arrow keys: เดิน
+- Mouse: มองรอบตัว (คลิกเพื่อจับเมาส์)
+- Space: กระโดด
+- Shift: วิ่ง
+- Left click: ขุดบล็อก
+- Right click: วางบล็อกจากแถบเครื่องมือ
+- 1–6: เลือกชนิดบล็อก
+- Esc: ปลดเมาส์
 
+## Features in this prototype
+- โลก voxel สร้างด้วยบล็อก มีภูมิประเทศ เนิน ป่า ต้นไม้ และแหล่งน้ำ
+- มุมมองบุคคลที่หนึ่งและระบบเดินสำรวจ
+- ขุดและวางบล็อก พร้อม hotbar และ inventory
+- แร่พิเศษสุ่มเกิดใต้ดินและเปิดคำถามมาตราแม่กด
+- คะแนนและ HUD
+
+## Status and limitations
+This is an early playable voxel sandbox prototype, not a complete Minecraft-equivalent game. Terrain is generated locally in the browser; persistent worlds, crafting recipes, mobs, save/load, multiplayer, day/night cycle, and polished block textures are not implemented yet. Graphics use Three.js instanced voxel meshes and procedural materials; it does not use Minecraft assets or trademarks.
+
+## Run locally
+Node.js 18+:
 ```bash
-npx vite --host 0.0.0.0
+npm install
+npm run dev
 ```
-จากนั้นเปิด URL ที่ Vite แสดง (โดยทั่วไป http://localhost:5173)
-
-## ควบคุม
-- A / ← : เปลี่ยนเลนซ้าย
-- D / → : เปลี่ยนเลนขวา
-- Space : กระโดด
-- Shift : วิ่งเร็ว
-- Esc : หยุด/เล่นต่อ
-
-## สถานะ
-นี่คือ playable prototype ระยะแรก ใช้กราฟิก procedural ที่สร้างด้วย Three.js ยังไม่ใช่เกมเต็มรูปแบบหรือโมเดลตัวละคร/แอนิเมชันคุณภาพ production ระบบเว็บแคมและด่าน 2–5 ยังไม่รวม
-
-## เผยแพร่
-ตั้งค่า GitHub Pages ให้ deploy จาก GitHub Actions workflow ใน `.github/workflows/pages.yml` ได้
